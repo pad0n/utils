@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Конвертор тексту</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #0b0c0f;
+            --surface: #13151a;
+            --surface-2: #1a1d24;
+            --border: #1e2128;
+            --border-hover: #2d3240;
+            --text: #e8e9ed;
+            --muted: #5a5f6e;
+            --accent: #f0c040;
+            --accent-dim: rgba(240,192,64,0.12);
+            --success: #5be8c4;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Space Mono', monospace;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(var(--border) 1px, transparent 1px),
+                linear-gradient(90deg, var(--border) 1px, transparent 1px);
+            background-size: 48px 48px;
+            opacity: 0.4;
+            pointer-events: none;
+        }
+
+        /* ── Top bar ── */
+        .topbar {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 18px 32px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(11,12,15,0.85);
+            backdrop-filter: blur(8px);
+        }
+
+        .back-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 12px;
+            letter-spacing: 0.05em;
+            transition: color 0.2s;
+        }
+        .back-btn:hover { color: var(--accent); }
+
+        .topbar-divider {
+            width: 1px;
+            height: 18px;
+            background: var(--border);
+        }
+
+        .topbar-title {
+            font-family: 'Syne', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text);
+            letter-spacing: -0.01em;
+        }
+
+        .topbar-tag {
+            margin-left: auto;
+            font-size: 10px;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--accent);
+            border: 1px solid var(--accent);
+            padding: 3px 8px;
+            border-radius: 2px;
+        }
+
+        /* ── Main layout ── */
+        main {
+            position: relative;
+            z-index: 1;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            max-width: 900px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 40px 24px 60px;
+            gap: 32px;
+        }
+
+        .page-header {
+            opacity: 0;
+            animation: fadeUp 0.45s ease forwards 0.1s;
+        }
+
+        .page-header h1 {
+            font-family: 'Syne', sans-serif;
+            font-size: clamp(1.8rem, 4vw, 2.6rem);
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            line-height: 1.1;
+        }
+
+        .page-header h1 em {
+            font-style: normal;
+            color: var(--accent);
+        }
+
+        .page-header p {
+            margin-top: 10px;
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.7;
+            letter-spacing: 0.03em;
+        }
+
+        /* ── Panels ── */
+        .panels {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            opacity: 0;
+            animation: fadeUp 0.45s ease forwards 0.25s;
+        }
+
+        @media (max-width: 600px) {
+            .panels { grid-template-columns: 1fr; }
+        }
+
+        .panel {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+        }
+
+        .panel-label {
+            font-size: 10px;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--muted);
+            padding: 10px 16px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-bottom: none;
+            border-radius: 6px 6px 0 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .char-count {
+            font-size: 10px;
+            color: var(--muted);
+            letter-spacing: 0.04em;
+        }
+
+        textarea {
+            flex: 1;
+            resize: vertical;
+            min-height: 240px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 0 0 6px 6px;
+            color: var(--text);
+            font-family: 'Space Mono', monospace;
+            font-size: 13px;
+            line-height: 1.7;
+            padding: 16px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        textarea:focus { border-color: var(--border-hover); }
+
+        textarea[readonly] {
+            background: var(--surface-2);
+            color: #c5c9d6;
+            cursor: default;
+        }
+
+        /* ── Action bar ── */
+        .action-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            opacity: 0;
+            animation: fadeUp 0.45s ease forwards 0.38s;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            font-family: 'Space Mono', monospace;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #0b0c0f;
+        }
+
+        .btn-primary:hover {
+            background: #ffd454;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 20px rgba(240,192,64,0.3);
+        }
+
+        .btn-primary:active { transform: translateY(0); }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--muted);
+            border: 1px solid var(--border);
+        }
+
+        .btn-ghost:hover {
+            color: var(--text);
+            border-color: var(--border-hover);
+        }
+
+        .copy-feedback {
+            font-size: 11px;
+            color: var(--success);
+            letter-spacing: 0.05em;
+            opacity: 0;
+            transition: opacity 0.3s;
+            margin-left: 4px;
+        }
+
+        .copy-feedback.show { opacity: 1; }
+
+        /* ── Map section ── */
+        .map-section {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            overflow: hidden;
+            opacity: 0;
+            animation: fadeUp 0.45s ease forwards 0.5s;
+        }
+
+        .map-header {
+            padding: 12px 18px;
+            background: var(--surface-2);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .map-header span {
+            font-size: 10px;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .map-toggle {
+            font-size: 10px;
+            color: var(--muted);
+            letter-spacing: 0.1em;
+            transition: color 0.2s;
+        }
+
+        .map-header:hover .map-toggle { color: var(--accent); }
+
+        .map-grid {
+            display: none;
+            padding: 16px 18px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .map-grid.open { display: flex; }
+
+        .map-pair {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 6px 10px;
+            font-size: 12px;
+        }
+
+        .map-from { color: var(--muted); }
+        .map-arrow-icon { color: var(--border-hover); font-size: 10px; }
+        .map-to { color: var(--accent); }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(14px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="topbar">
+        <a href="index.html" class="back-btn">← назад</a>
+        <div class="topbar-divider"></div>
+        <span class="topbar-title">Конвертор тексту</span>
+        <span class="topbar-tag">Утиліта</span>
+    </header>
+
+    <main>
+        <div class="page-header">
+            <h1>Заміна <em>кирилиці</em><br>на латиницю</h1>
+            <p>// Замінює кириличні символи на їхні латинські візуальні аналоги.<br>Корисно для текстів, де змішування алфавітів має значення.</p>
+        </div>
+
+        <div class="panels">
+            <div class="panel">
+                <div class="panel-label">
+                    <span>// Вхідний текст</span>
+                    <span class="char-count" id="inputCount">0 симв.</span>
+                </div>
+                <textarea id="inputText" placeholder="Введіть або вставте текст тут..."></textarea>
+            </div>
+            <div class="panel">
+                <div class="panel-label">
+                    <span>// Результат</span>
+                    <span class="char-count" id="outputCount">0 симв.</span>
+                </div>
+                <textarea id="outputText" readonly placeholder="Результат з'явиться тут..."></textarea>
+            </div>
+        </div>
+
+        <div class="action-bar">
+            <button class="btn btn-primary" onclick="convertText()">
+                ⇄ &nbsp;Конвертувати
+            </button>
+            <button class="btn btn-ghost" onclick="copyResult()">
+                Копіювати результат
+            </button>
+            <button class="btn btn-ghost" onclick="clearAll()">
+                Очистити
+            </button>
+            <span class="copy-feedback" id="copyFeedback">✓ скопійовано</span>
+        </div>
+
+        <div class="map-section">
+            <div class="map-header" onclick="toggleMap()">
+                <span>Таблиця замін</span>
+                <span class="map-toggle" id="mapToggle">розгорнути ↓</span>
+            </div>
+            <div class="map-grid" id="mapGrid"></div>
+        </div>
+    </main>
+
+    <script>
+        const REPLACEMENTS = [
+            ['і', 'i'], ['І', 'I'],
+            ['у', 'y'],
+            ['а', 'a'], ['А', 'A'],
+            ['о', 'o'], ['О', 'O'],
+            ['е', 'e'], ['Е', 'E'],
+            ['р', 'p'], ['Р', 'P'],
+            ['с', 'c'], ['С', 'C'],
+            ['Т', 'T'],
+            ['х', 'x'], ['Х', 'X'],
+        ];
+
+        // Build map grid
+        const grid = document.getElementById('mapGrid');
+        REPLACEMENTS.forEach(([from, to]) => {
+            const el = document.createElement('div');
+            el.className = 'map-pair';
+            el.innerHTML = `<span class="map-from">${from}</span><span class="map-arrow-icon">→</span><span class="map-to">${to}</span>`;
+            grid.appendChild(el);
+        });
+
+        // Live char counts
+        const inputEl = document.getElementById('inputText');
+        const outputEl = document.getElementById('outputText');
+
+        inputEl.addEventListener('input', () => {
+            document.getElementById('inputCount').textContent = inputEl.value.length + ' симв.';
+        });
+
+        function convertText() {
+            let text = inputEl.value;
+            REPLACEMENTS.forEach(([from, to]) => {
+                text = text.split(from).join(to);
+            });
+            outputEl.value = text;
+            document.getElementById('outputCount').textContent = text.length + ' симв.';
+        }
+
+        function copyResult() {
+            const val = outputEl.value;
+            if (!val) return;
+            navigator.clipboard.writeText(val).then(() => {
+                const fb = document.getElementById('copyFeedback');
+                fb.classList.add('show');
+                setTimeout(() => fb.classList.remove('show'), 2000);
+            });
+        }
+
+        function clearAll() {
+            inputEl.value = '';
+            outputEl.value = '';
+            document.getElementById('inputCount').textContent = '0 симв.';
+            document.getElementById('outputCount').textContent = '0 симв.';
+        }
+
+        let mapOpen = false;
+        function toggleMap() {
+            mapOpen = !mapOpen;
+            document.getElementById('mapGrid').classList.toggle('open', mapOpen);
+            document.getElementById('mapToggle').textContent = mapOpen ? 'згорнути ↑' : 'розгорнути ↓';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Лінування екрану (A4)</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: white;
+        }
+
+        #paper {
+            width: 100vw;
+            height: 100vh;
+            /* Базові налаштування, змінюються через JS */
+            background-repeat: repeat;
+            background-position: -1px -1px; 
+        }
+
+        /* Панель керування */
+        #controls {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            font-family: Arial, sans-serif;
+            width: 320px;
+            z-index: 1000;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+        
+        .control-group:last-of-type {
+            border-bottom: none;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        
+        /* Стиль для радіо і чекбоксів */
+        .option-row {
+            font-weight: normal;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+        }
+        .option-row input {
+            margin-right: 10px;
+            transform: scale(1.2);
+        }
+
+        input[type=range] {
+            width: 100%;
+            cursor: pointer;
+        }
+
+        .btn {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+            font-size: 16px;
+            margin-top: 5px;
+            font-weight: bold;
+        }
+
+        .btn:hover {
+            background-color: #0056b3;
+        }
+
+        .btn-hide {
+            background-color: #dc3545;
+        }
+
+        .btn-hide:hover {
+            background-color: #a71d2a;
+        }
+
+        /* Кнопка повернення меню */
+        #show-menu-btn {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 1001;
+            padding: 15px;
+            background: #333;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 20px;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #show-menu-btn:hover {
+            opacity: 1;
+        }
+        
+        .value-display {
+            float: right;
+            font-weight: normal;
+            color: #555;
+            background: #eee;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="paper"></div>
+
+    <button id="show-menu-btn" onclick="toggleMenu()" title="Відкрити налаштування">⚙️</button>
+
+    <div id="controls">
+        <h3 style="margin-top: 0; text-align: center;">Налаштування</h3>
+        
+        <div class="control-group">
+            <label>Відстань між лініями: <span id="spacing-val" class="value-display">30px</span></label>
+            <input type="range" id="spacing" min="10" max="120" value="30">
+        </div>
+
+        <div class="control-group">
+            <label>Тип розмітки:</label>
+            <label class="option-row">
+                <input type="radio" name="type" value="lines" checked> 
+                Лінії (Зошит)
+            </label>
+            <label class="option-row">
+                <input type="radio" name="type" value="grid"> 
+                Клітинка
+            </label>
+            
+            <hr style="border: 0; border-top: 1px dashed #ccc; margin: 10px 0;">
+
+            <!-- Нова функція повороту -->
+            <label class="option-row" style="color: #007bff;">
+                <input type="checkbox" id="rotate"> 
+                Повернути на 90° <br><span style="font-size: 11px; color: #666; font-weight: normal; margin-left: 24px;">(для ноутбука боком)</span>
+            </label>
+        </div>
+
+        <div class="control-group">
+            <label>Товщина ліній: <span id="thick-val" class="value-display">1px</span></label>
+            <input type="range" id="thickness" min="1" max="10" value="1" step="0.5">
+        </div>
+
+        <div class="control-group">
+            <label>Колір ліній:</label>
+            <input type="color" id="color" value="#000000" style="width: 100%; height: 40px; border: none; cursor: pointer;">
+        </div>
+
+        <button class="btn btn-hide" onclick="toggleMenu()">Приховати меню</button>
+    </div>
+
+    <script>
+        const paper = document.getElementById('paper');
+        const spacingInput = document.getElementById('spacing');
+        const thicknessInput = document.getElementById('thickness');
+        const colorInput = document.getElementById('color');
+        const typeInputs = document.getElementsByName('type');
+        const rotateInput = document.getElementById('rotate'); // Чекбокс повороту
+        
+        const controls = document.getElementById('controls');
+        const spacingVal = document.getElementById('spacing-val');
+        const thickVal = document.getElementById('thick-val');
+
+        function updateGrid() {
+            const spacing = spacingInput.value + 'px';
+            const thickness = thicknessInput.value + 'px';
+            const color = colorInput.value;
+            const isRotated = rotateInput.checked;
+            let type = 'lines';
+            
+            for(const radio of typeInputs) {
+                if(radio.checked) type = radio.value;
+            }
+
+            spacingVal.textContent = spacing;
+            thickVal.textContent = thickness;
+
+            // 1. Горизонтальні лінії (звичайний режим)
+            // Градієнт йде зверху вниз
+            const horizontalLine = `linear-gradient(${color} ${thickness}, transparent ${thickness})`;
+
+            // 2. Вертикальні лінії (потрібні, якщо екран перевернуто)
+            // Градієнт йде зліва направо
+            const verticalLine = `linear-gradient(90deg, ${color} ${thickness}, transparent ${thickness})`;
+
+            if (type === 'lines') {
+                if (isRotated) {
+                    // Якщо ноутбук боком, малюємо вертикальні лінії на екрані, 
+                    // які виглядатимуть як горизонтальні для вас
+                    paper.style.backgroundImage = verticalLine;
+                    paper.style.backgroundSize = `${spacing} 100%`;
+                } else {
+                    // Стандартний режим
+                    paper.style.backgroundImage = horizontalLine;
+                    paper.style.backgroundSize = `100% ${spacing}`;
+                }
+            } else {
+                // Клітинка (поворот не має значення, бо це квадрати, але залишаємо логіку)
+                paper.style.backgroundImage = `${horizontalLine}, ${verticalLine}`;
+                paper.style.backgroundSize = `${spacing} ${spacing}`;
+            }
+        }
+
+        function toggleMenu() {
+            if (controls.style.display === 'none') {
+                controls.style.display = 'block';
+            } else {
+                controls.style.display = 'none';
+            }
+        }
+
+        // Додаємо слухачів подій
+        spacingInput.addEventListener('input', updateGrid);
+        thicknessInput.addEventListener('input', updateGrid);
+        colorInput.addEventListener('input', updateGrid);
+        rotateInput.addEventListener('change', updateGrid); // Реакція на чекбокс
+        for(const radio of typeInputs) {
+            radio.addEventListener('change', updateGrid);
+        }
+
+        // Запуск
+        updateGrid();
+    </script>
+</body>
+</html>
