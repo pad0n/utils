@@ -3,55 +3,480 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Перевірка бракованих таймкодів</title>
+    <title>Перевірка таймкодів</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #f4f3ef;
+            --surface: #ffffff;
+            --surface-2: #f9f8f5;
+            --border: #dddbd4;
+            --border-hover: #b5b2aa;
+            --text: #1a1916;
+            --text-secondary: #3d3b35;
+            --muted: #8a8778;
+            --accent: #0b7a61;
+            --accent-hover: #096652;
+            --accent-light: rgba(11,122,97,0.08);
+            --danger: #c0390a;
+            --danger-light: rgba(192,57,10,0.07);
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Space Mono', monospace;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(var(--border) 1px, transparent 1px),
+                linear-gradient(90deg, var(--border) 1px, transparent 1px);
+            background-size: 48px 48px;
+            opacity: 0.55;
+            pointer-events: none;
+        }
+
+        /* ── Top bar ── */
+        .topbar {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 16px 32px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(244,243,239,0.9);
+            backdrop-filter: blur(8px);
+        }
+
+        .back-btn {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 12px;
+            letter-spacing: 0.04em;
+            transition: color 0.2s;
+        }
+        .back-btn:hover { color: var(--accent); }
+
+        .topbar-divider { width: 1px; height: 16px; background: var(--border); }
+
+        .topbar-title {
+            font-family: 'Syne', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .topbar-tag {
+            margin-left: auto;
+            font-size: 10px;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--accent);
+            border: 1px solid var(--accent);
+            padding: 3px 8px;
+            border-radius: 2px;
+        }
+
+        /* ── Main ── */
+        main {
+            position: relative;
+            z-index: 1;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            max-width: 780px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 40px 28px 60px;
+            gap: 28px;
+        }
+
+        .page-header {
+            opacity: 0;
+            animation: fadeUp 0.45s ease forwards 0.1s;
+        }
+
+        .page-header h1 {
+            font-family: 'Syne', sans-serif;
+            font-size: clamp(1.7rem, 4vw, 2.5rem);
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            line-height: 1.1;
+            color: var(--text);
+        }
+
+        .page-header h1 em {
+            font-style: normal;
+            color: var(--accent);
+        }
+
+        .page-header p {
+            margin-top: 10px;
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.75;
+        }
+
+        /* ── Input panel ── */
+        .input-panel {
+            display: flex;
+            flex-direction: column;
+            opacity: 0;
+            animation: fadeUp 0.45s ease forwards 0.22s;
+        }
+
+        .panel-label {
+            font-size: 10px;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--muted);
+            padding: 9px 14px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-bottom: none;
+            border-radius: 7px 7px 0 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .line-count { color: var(--border-hover); font-size: 10px; }
+
+        textarea {
+            resize: vertical;
+            min-height: 200px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 0 0 7px 7px;
+            color: var(--text);
+            font-family: 'Space Mono', monospace;
+            font-size: 13px;
+            line-height: 1.75;
+            padding: 16px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        textarea:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-light);
+        }
+
+        /* ── Action bar ── */
+        .action-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            opacity: 0;
+            animation: fadeUp 0.45s ease forwards 0.34s;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 11px 22px;
+            border: none;
+            border-radius: 5px;
+            font-family: 'Space Mono', monospace;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.18s;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+        }
+        .btn-primary:hover {
+            background: var(--accent-hover);
+            box-shadow: 0 3px 14px rgba(11,122,97,0.28);
+            transform: translateY(-1px);
+        }
+        .btn-primary:active { transform: translateY(0); box-shadow: none; }
+
+        .btn-ghost {
+            background: var(--surface);
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+        }
+        .btn-ghost:hover { border-color: var(--border-hover); background: var(--surface-2); }
+
+        /* ── Results ── */
+        .results-section {
+            display: none;
+            flex-direction: column;
+            gap: 14px;
+            opacity: 0;
+            animation: fadeUp 0.4s ease forwards;
+        }
+
+        .results-section.visible { display: flex; }
+
+        .results-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .results-title {
+            font-family: 'Syne', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .results-meta {
+            font-size: 11px;
+            color: var(--muted);
+            letter-spacing: 0.04em;
+        }
+
+        /* Empty state */
+        .empty-state {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            padding: 32px 24px;
+            text-align: center;
+        }
+
+        .empty-icon { font-size: 32px; margin-bottom: 10px; }
+
+        .empty-state p {
+            font-size: 13px;
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        .empty-state span {
+            display: block;
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 5px;
+        }
+
+        /* Pair cards */
+        .pairs-list {
+            display: grid;
+            gap: 10px;
+        }
+
+        .pair-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--danger);
+            border-radius: 0 7px 7px 0;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            transition: box-shadow 0.2s;
+        }
+
+        .pair-card:hover {
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+
+        .pair-index {
+            font-size: 10px;
+            color: var(--muted);
+            letter-spacing: 0.1em;
+            flex-shrink: 0;
+            width: 28px;
+            text-align: right;
+        }
+
+        .pair-divider-v {
+            width: 1px;
+            height: 36px;
+            background: var(--border);
+            flex-shrink: 0;
+        }
+
+        .pair-codes {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            flex: 1;
+        }
+
+        .pair-code {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text);
+            letter-spacing: 0.04em;
+        }
+
+        .pair-arrow {
+            font-size: 10px;
+            color: var(--muted);
+            margin: 0 2px;
+        }
+
+        .pair-diff {
+            flex-shrink: 0;
+            background: var(--danger-light);
+            border: 1px solid rgba(192,57,10,0.18);
+            color: var(--danger);
+            font-size: 11px;
+            font-weight: 700;
+            padding: 5px 12px;
+            border-radius: 4px;
+            letter-spacing: 0.04em;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+    </style>
 </head>
 <body>
-    <h1>Перевірка бракованих таймкодів</h1>
-    
-    <textarea id="timecodeInput" placeholder="Введіть таймкоди, розділені новими рядками" rows="15" cols="50"></textarea>
-    <br><br>
-    <button id="processButton">Обробити таймкоди</button>
-    
-    <h2>Результат</h2>
-    <pre id="result"></pre>
+
+    <header class="topbar">
+        <a href="index.html" class="back-btn">← назад</a>
+        <div class="topbar-divider"></div>
+        <span class="topbar-title">Перевірка таймкодів</span>
+        <span class="topbar-tag">Утиліта</span>
+    </header>
+
+    <main>
+        <div class="page-header">
+            <h1>Браковані <em>таймкоди</em></h1>
+            <p>// Знаходить пари таймкодів, між якими менше 5 секунд.<br>Формат вводу: <code>HH:MM:SS:FF</code> — по одному на рядок.</p>
+        </div>
+
+        <div class="input-panel">
+            <div class="panel-label">
+                <span>// Таймкоди</span>
+                <span class="line-count" id="lineCount">0 рядків</span>
+            </div>
+            <textarea id="timecodeInput" placeholder="00:00:01:00&#10;00:00:03:15&#10;00:00:10:00&#10;..."></textarea>
+        </div>
+
+        <div class="action-bar">
+            <button class="btn btn-primary" onclick="processTimecodes()">↳ &nbsp;Перевірити</button>
+            <button class="btn btn-ghost" onclick="clearAll()">Очистити</button>
+        </div>
+
+        <div class="results-section" id="resultsSection">
+            <div class="results-header">
+                <span class="results-title" id="resultsTitle">Результати</span>
+                <span class="results-meta" id="resultsMeta"></span>
+            </div>
+            <div id="resultsBody"></div>
+        </div>
+    </main>
 
     <script>
-        function parseTimecode(timecode) {
-            const [hours, minutes, seconds, frames] = timecode.split(':').map(Number);
-            return (hours * 3600) + (minutes * 60) + seconds + (frames / 60);
+        const inputEl = document.getElementById('timecodeInput');
+
+        inputEl.addEventListener('input', () => {
+            const lines = inputEl.value.split('\n').filter(l => l.trim()).length;
+            document.getElementById('lineCount').textContent = lines + ' рядків';
+        });
+
+        function parseTimecode(tc) {
+            const parts = tc.split(':').map(Number);
+            if (parts.length !== 4 || parts.some(isNaN)) return null;
+            const [h, m, s, f] = parts;
+            return h * 3600 + m * 60 + s + f / 60;
         }
 
-        function findShortIntervals(timecodes) {
-            const result = [];
-            for (let i = 0; i < timecodes.length - 1; i++) {
-                const current = parseTimecode(timecodes[i]);
-                const next = parseTimecode(timecodes[i + 1]);
-                const difference = next - current;
-
-                if (difference <= 5) {
-                    result.push(`${timecodes[i]}\n${timecodes[i + 1]}`);
-                }
-            }
-            return result;
+        function formatDiff(sec) {
+            if (sec < 1) return (sec * 1000).toFixed(0) + ' мс';
+            return sec.toFixed(2) + ' с';
         }
 
-        document.getElementById('processButton').addEventListener('click', () => {
-            const input = document.getElementById('timecodeInput').value;
-            const timecodes = input.split(/\n+/).map(tc => tc.trim()).filter(tc => tc);
+        function processTimecodes() {
+            const raw = inputEl.value;
+            const timecodes = raw.split(/\n+/).map(t => t.trim()).filter(t => t);
 
             if (timecodes.length < 2) {
                 alert('Потрібно ввести принаймні два таймкоди!');
                 return;
             }
 
-            const shortIntervals = findShortIntervals(timecodes);
-
-            if (shortIntervals.length > 0) {
-                document.getElementById('result').textContent = shortIntervals.join('\n\n');
-            } else {
-                document.getElementById('result').textContent = 'Немає пар таймкодів з різницею менше 5 секунд.';
+            const pairs = [];
+            for (let i = 0; i < timecodes.length - 1; i++) {
+                const a = parseTimecode(timecodes[i]);
+                const b = parseTimecode(timecodes[i + 1]);
+                if (a === null || b === null) continue;
+                const diff = b - a;
+                if (diff <= 5) {
+                    pairs.push({ from: timecodes[i], to: timecodes[i + 1], diff });
+                }
             }
-        });
+
+            const section  = document.getElementById('resultsSection');
+            const title    = document.getElementById('resultsTitle');
+            const meta     = document.getElementById('resultsMeta');
+            const body     = document.getElementById('resultsBody');
+
+            section.classList.remove('visible');
+            // force reflow for re-animation
+            void section.offsetWidth;
+            section.classList.add('visible');
+
+            if (pairs.length === 0) {
+                title.textContent = 'Все чисто';
+                meta.textContent = `перевірено ${timecodes.length} таймкодів`;
+                body.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">✅</div>
+                        <p>Жодних проблем не знайдено</p>
+                        <span>Усі інтервали між таймкодами більші за 5 секунд</span>
+                    </div>`;
+            } else {
+                title.textContent = 'Знайдені проблеми';
+                meta.textContent = `${pairs.length} пар із ${timecodes.length - 1} інтервалів`;
+                const list = document.createElement('div');
+                list.className = 'pairs-list';
+                pairs.forEach((p, i) => {
+                    const card = document.createElement('div');
+                    card.className = 'pair-card';
+                    card.innerHTML = `
+                        <span class="pair-index">#${i + 1}</span>
+                        <div class="pair-divider-v"></div>
+                        <div class="pair-codes">
+                            <span class="pair-code">${p.from}</span>
+                            <span class="pair-code">${p.to}</span>
+                        </div>
+                        <span class="pair-diff">Δ ${formatDiff(p.diff)}</span>`;
+                    list.appendChild(card);
+                });
+                body.innerHTML = '';
+                body.appendChild(list);
+            }
+        }
+
+        function clearAll() {
+            inputEl.value = '';
+            document.getElementById('lineCount').textContent = '0 рядків';
+            const section = document.getElementById('resultsSection');
+            section.classList.remove('visible');
+        }
     </script>
 </body>
 </html>
