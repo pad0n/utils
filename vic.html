@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Victoria Band - Репертуар</title>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useCallback } = React;
+
+    const SONGS = [
+      { id: 1, artist: "Adele", title: "Someone Like You", cat: "int", ytId: "hLQl3WQQoQ0" },
+      { id: 2, artist: "Adele", title: "Rolling in the Deep", cat: "int", ytId: "rYEDA3JcQqw" },
+      { id: 3, artist: "AC/DC", title: "Highway to Hell", cat: "int", ytId: "l482T0yNkeo" },
+      { id: 4, artist: "Maroon 5", title: "This Love", cat: "int", ytId: "XPpTgCho5ZA" },
+      { id: 5, artist: "Maroon 5 feat. Christina Aguilera", title: "Moves Like Jagger", cat: "int", ytId: "iEPTlhBmwRg" },
+      { id: 6, artist: "Daft Punk", title: "Get Lucky", cat: "int", ytId: "5NV6Rdv1a3I" },
+      { id: 7, artist: "Nicole Scherzinger", title: "Poison", cat: "int", ytId: "9joIQapXJek" },
+      { id: 8, artist: "Selena Gomez", title: "Love You Like a Love Song", cat: "int", ytId: "EgT_us6AsDg" },
+      { id: 9, artist: "Joe Cocker", title: "Unchain My Heart", cat: "int", ytId: "wrq0w2mItRo" },
+      { id: 10, artist: "Tom Jones", title: "Sexbomb", cat: "int", ytId: "k3EKmMEu83c" },
+      { id: 11, artist: "Thalia", title: "Amor a la Mexicana", cat: "int", ytId: "qQc7yL88H1w" },
+      { id: 12, artist: "Jessie J", title: "Domino", cat: "int", ytId: "UJtB55MaoD0" },
+      { id: 13, artist: "Gary Moore", title: "Still Got the Blues", cat: "int", ytId: "4O_YMLDvvnw" },
+      { id: 14, artist: "Lionel Richie", title: "All Night Long", cat: "int", ytId: "nqAvFx3NxUM" },
+      { id: 15, artist: "Elvis Presley", title: "Tutti Frutti", cat: "int", ytId: "IfGgAInQ1iI" },
+      { id: 16, artist: "Dean Martin", title: "Mambo Italiano", cat: "int", ytId: "3XzW1sVDE10" },
+      { id: 17, artist: "Ray Charles", title: "Hit the Road Jack", cat: "int", ytId: "Q8Tiz6INF7I" },
+      { id: 18, artist: "Bruno Mars", title: "Locked Out of Heaven", cat: "int", ytId: "e-fA-gBCkj0" },
+      { id: 19, artist: "Modern Talking", title: "Brother Louie", cat: "int", ytId: "Lp2qcCrdBLA" },
+      { id: 20, artist: "Michael Jackson", title: "Billie Jean", cat: "int", ytId: "Zi_XLOBDo_Y" },
+      { id: 21, artist: "Gnarls Barkley", title: "Crazy", cat: "int", ytId: "-N4jf6rtyuw" },
+      { id: 22, artist: "Tina Turner", title: "Simply the Best", cat: "int", ytId: "GC5E8ie2pdM" },
+      { id: 23, artist: "Cher", title: "Strong Enough", cat: "int", ytId: "GL-oYxntMhA" },
+      { id: 24, artist: "Moloko", title: "Sing It Back", cat: "int", ytId: "rtD3i4uN7f8" },
+      { id: 25, artist: "ABBA", title: "Gimme! Gimme! Gimme!", cat: "int", ytId: "XEjLoHdbVN8" },
+      { id: 26, artist: "Kelly Clarkson", title: "Stronger", cat: "int", ytId: "Xn676-fLq7I" },
+      { id: 27, artist: "Shocking Blue", title: "Venus", cat: "int", ytId: "8LhCd1W2V0Q" },
+      { id: 28, artist: "Michael Bublé", title: "Sway", cat: "int", ytId: "dG8giVJKQPI" },
+      { id: 29, artist: "Shantel & Bucovina Club Orkestar", title: "Disco Partizani", cat: "int", ytId: "m1d7kXpIQ4I" },
+      { id: 30, artist: "The Pretty Reckless", title: "My Medicine", cat: "int", ytId: "wA0t_F1-4G0" },
+      { id: 31, artist: "The Killers", title: "Somebody Told Me", cat: "int", ytId: "Y5fBdpreJiU" },
+      { id: 32, artist: "Kiss", title: "I Was Made for Lovin' You", cat: "int", ytId: "ZhIsAZO5gl0" },
+      { id: 33, artist: "Europe", title: "The Final Countdown", cat: "int", ytId: "9jK-NcRmVcw" },
+      { id: 34, artist: "Queen", title: "I Want to Break Free", cat: "int", ytId: "f4Mc-OUxEVM" },
+      { id: 35, artist: "Fergie", title: "A Little Party Never Killed Nobody", cat: "int", ytId: "0ZgjmE6fqO0" },
+      { id: 36, artist: "Chuck Berry", title: "You Never Can Tell", cat: "int", ytId: "RoDPPgWbfXY" },
+      { id: 37, artist: "Eurythmics", title: "Sweet Dreams", cat: "int", ytId: "qeMFqKcPYcg" },
+      { id: 38, artist: "Vaya Con Dios", title: "Hey Na Na Na", cat: "int", ytId: "I_TzEw_Yd8A" },
+      { id: 39, artist: "Scorpions", title: "Maybe I Maybe You", cat: "int", ytId: "rO9p2zU9Q84" },
+      { id: 40, artist: "LP", title: "Lost on You", cat: "int", ytId: "hn3wJ1_1Zsg" },
+      { id: 41, artist: "Imany", title: "Don't Be So Shy", cat: "int", ytId: "nYh-n7EOtMA" },
+      { id: 42, artist: "Coldplay", title: "Adventure of a Lifetime", cat: "int", ytId: "QtXby3twMmI" },
+      { id: 43, artist: "Bruno Mars & Mark Ronson", title: "Uptown Funk", cat: "int", ytId: "OPf0YbXqDm0" },
+      { id: 44, artist: "Ofenbach", title: "I Want You to Be Mine", cat: "int", ytId: "oNWOC_PflBc" },
+      { id: 45, artist: "Clean Bandit", title: "Rockabye", cat: "int", ytId: "papuvlVeZg8" },
+      { id: 46, artist: "David Guetta", title: "Dangerous", cat: "int", ytId: "EVr__5Addjw" },
+      { id: 47, artist: "Duke Dumont", title: "Ocean Drive", cat: "int", ytId: "KDxJlW6cxRk" },
+      { id: 48, artist: "Luis Fonsi", title: "Despacito", cat: "int", ytId: "kJQP7kiw5Fk" },
+      { id: 49, artist: "Alice Merton", title: "No Roots", cat: "int", ytId: "PUdyuKaGQd4" },
+      { id: 50, artist: "Lady Gaga & Bradley Cooper", title: "Shallow", cat: "int", ytId: "bo_efYhYU2A" },
+      { id: 51, artist: "Imagine Dragons", title: "Believer", cat: "int", ytId: "7wtfhZwyrcc" },
+      { id: 52, artist: "ZZ Top", title: "Sharp Dressed Man", cat: "int", ytId: "7wRHblTXG2Y" },
+      { id: 53, artist: "Chris Isaak", title: "Wicked Game", cat: "int", ytId: "5D3Nl1GZzuw" },
+      { id: 54, artist: "Chuck Berry", title: "Johnny B. Goode", cat: "int", ytId: "T38v3-SSGcM" },
+      { id: 55, artist: "Adriano Celentano", title: "Amore No", cat: "int", ytId: "4m_O28r_05o" },
+      { id: 56, artist: "Los Lobos", title: "La Bamba", cat: "int", ytId: "nTECilAEE5Y" },
+      { id: 57, artist: "Candy Dulfer", title: "Lili Was Here", cat: "int", ytId: "8b19C0E2yq4" },
+      { id: 58, artist: "Bon Jovi", title: "It's My Life", cat: "int", ytId: "vx2u5uUu3DE" },
+      { id: 59, artist: "Red Hot Chili Peppers", title: "Can't Stop", cat: "int", ytId: "8DyziWtkfBw" },
+      { id: 60, artist: "Tones and I", title: "Dance Monkey", cat: "int", ytId: "q0hyYWKXF0Q" },
+      { id: 61, artist: "Ricky Martin", title: "Livin' La Vida Loca", cat: "int", ytId: "p47fEXGabaY" },
+      { id: 62, artist: "Minelli", title: "Rampampam", cat: "int", ytId: "XqgJETASEiE" },
+      { id: 63, artist: "Elvis Presley", title: "Jailhouse Rock", cat: "int", ytId: "qka6jrKBUcg" },
+      { id: 64, artist: "Bill Haley", title: "Rock Around the Clock", cat: "int", ytId: "ZgdufzXvjqw" },
+      { id: 65, artist: "Гайтана", title: "Самотня Боса", cat: "ukr", ytId: "3m0Y9v4W9QY" },
+      { id: 67, artist: "The Hardkiss", title: "Make Up", cat: "ukr", ytId: "E77b3hHl22k" },
+      { id: 130, artist: "Kalush", title: "Стефанія", cat: "ukr", ytId: "Z8Z51no1TD0" }
+    ];
+
+    const styles = `
+      @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Outfit:wght@300;400;500;600&display=swap');
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body { background: #07080F; color: #E8E0D0; font-family: 'Outfit', sans-serif; overflow-x: hidden; }
+      .page { min-height: 100vh; padding-bottom: 180px; background: radial-gradient(ellipse 80% 40% at 50% 0%, rgba(180,130,40,0.08) 0%, transparent 70%), #07080F; }
+      .header { text-align: center; padding: 50px 20px; border-bottom: 1px solid rgba(180,140,50,0.15); }
+      .band-label { font-size: 11px; letter-spacing: 5px; text-transform: uppercase; color: #C9A84C; margin-bottom: 8px; }
+      .band-title { font-family: 'Cormorant Garamond', serif; font-size: clamp(36px, 6vw, 60px); font-weight: 700; color: #F0E8D8; }
+      .band-title span { color: #C9A84C; }
+      .controls { max-width: 880px; margin: 30px auto; padding: 0 20px; display: flex; gap: 10px; flex-wrap: wrap; }
+      .search-wrap { flex: 1; min-width: 250px; position: relative; }
+      .search-input { width: 100%; background: rgba(255,255,255,0.05); border: 1px solid rgba(200,160,60,0.2); border-radius: 8px; padding: 12px 15px 12px 40px; color: #fff; outline: none; }
+      .search-icon { position: absolute; left: 15px; top: 14px; opacity: 0.5; }
+      .filter-btn { padding: 10px 20px; border-radius: 8px; border: 1px solid rgba(200,160,60,0.2); background: transparent; color: #aaa; cursor: pointer; transition: 0.3s; }
+      .filter-btn.active { background: rgba(200,160,60,0.15); border-color: #C9A84C; color: #C9A84C; }
+      .list-container { max-width: 880px; margin: 0 auto; padding: 0 20px; }
+      .section-heading { font-family: 'Cormorant Garamond', serif; font-size: 12px; letter-spacing: 3px; text-transform: uppercase; color: rgba(200,160,60,0.6); padding: 25px 0 10px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+      .song-row { display: flex; align-items: center; gap: 15px; padding: 12px; border-radius: 8px; margin-bottom: 4px; transition: 0.2s; }
+      .song-row:hover { background: rgba(255,255,255,0.03); }
+      .song-row.playing { background: rgba(200,160,60,0.08); border: 1px solid rgba(200,160,60,0.2); }
+      .song-num { font-size: 11px; color: rgba(255,255,255,0.2); width: 25px; text-align: right; }
+      .song-info { flex: 1; }
+      .song-title { font-size: 15px; font-weight: 500; color: #EAE4D8; }
+      .song-artist { font-size: 12px; color: rgba(255,255,255,0.4); margin-top: 2px; }
+      .listen-btn { padding: 8px 16px; border-radius: 20px; border: 1px solid rgba(200,160,60,0.4); background: transparent; color: #C9A84C; cursor: pointer; font-size: 12px; display: flex; gap: 6px; align-items: center; }
+      .listen-btn.active { background: #C9A84C; color: #000; }
+      .player-bar { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(10,10,20,0.98); border-top: 1px solid rgba(200,160,60,0.3); backdrop-filter: blur(15px); padding: 15px 20px; transform: translateY(100%); transition: 0.4s cubic-bezier(0.16, 1, 0.3, 1); z-index: 1000; box-shadow: 0 -10px 30px rgba(0,0,0,0.5); }
+      .player-bar.visible { transform: translateY(0); }
+      .player-inner { max-width: 880px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+      .player-song-title { font-family: 'Cormorant Garamond', serif; font-size: clamp(16px, 4vw, 20px); color: #fff; font-weight: 600; }
+      .player-close { background: transparent; border: 1px solid rgba(255,255,255,0.2); color: #fff; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+      .iframe-wrap { max-width: 880px; margin: 0 auto; border-radius: 12px; overflow: hidden; background: #000; position: relative; aspect-ratio: 16 / 9; max-height: 250px; }
+      .iframe-error { padding: 30px; text-align: center; color: #aaa; font-size: 14px; }
+      .yt-search-link { display: inline-block; margin-top: 10px; color: #C9A84C; text-decoration: none; border: 1px solid #C9A84C; padding: 6px 15px; border-radius: 20px; font-size: 13px; }
+    `;
+
+    function VictoriaBandPlayer() {
+      const [filter, setFilter] = useState("all");
+      const [search, setSearch] = useState("");
+      const [playerState, setPlayerState] = useState(null);
+
+      const handleListen = (song) => {
+        if (playerState?.song?.id === song.id) {
+          setPlayerState(null);
+          return;
+        }
+        setPlayerState({ song, youtubeId: song.ytId || null, error: song.ytId ? null : "Відео для цієї пісні ще не додано." });
+      };
+
+      const closePlayer = useCallback(() => setPlayerState(null), []);
+
+      const filtered = SONGS.filter(s => {
+        const matchesFilter = filter === "all" || s.cat === filter;
+        const matchesSearch = !search || s.title.toLowerCase().includes(search.toLowerCase()) || s.artist.toLowerCase().includes(search.toLowerCase());
+        return matchesFilter && matchesSearch;
+      });
+
+      const renderRow = (song, idx) => {
+        const isPlaying = playerState?.song?.id === song.id;
+        return (
+          <div key={song.id} className={`song-row ${isPlaying ? 'playing' : ''}`}>
+            <div className="song-num">{isPlaying ? "♪" : idx}</div>
+            <div className="song-info">
+              <div className="song-title">{song.title}</div>
+              <div className="song-artist">{song.artist}</div>
+            </div>
+            <button className={`listen-btn ${isPlaying ? 'active' : ''}`} onClick={() => handleListen(song)}>
+              {isPlaying ? "Зупинити" : "Слухати"}
+            </button>
+          </div>
+        );
+      };
+
+      return (
+        <div className="page">
+          <style>{styles}</style>
+          <div className="header">
+            <div className="band-label">Весільний гурт · Репертуар</div>
+            <h1 className="band-title">Victoria <span>Band</span></h1>
+          </div>
+
+          <div className="controls">
+            <div className="search-wrap">
+              <span className="search-icon">🔍</span>
+              <input className="search-input" placeholder="Пошук пісні або виконавця..." value={search} onChange={e => setSearch(e.target.value)} />
+            </div>
+            <button className={`filter-btn ${filter === 'all' ? 'active' : ''}`} onClick={() => setFilter('all')}>Всі</button>
+            <button className={`filter-btn ${filter === 'int' ? 'active' : ''}`} onClick={() => setFilter('int')}>🌍 Іноземні</button>
+            <button className={`filter-btn ${filter === 'ukr' ? 'active' : ''}`} onClick={() => setFilter('ukr')}>🇺🇦 Українські</button>
+          </div>
+
+          <div className="list-container">
+            {filter === "all" && !search ? (
+              <>
+                <div className="section-heading">🌍 Іноземні хіти</div>
+                {filtered.filter(s => s.cat === "int").map((s, i) => renderRow(s, i + 1))}
+                <div className="section-heading">🇺🇦 Українські пісні</div>
+                {filtered.filter(s => s.cat === "ukr").map((s, i) => renderRow(s, i + 1))}
+              </>
+            ) : filtered.map((s, i) => renderRow(s, i + 1))}
+          </div>
+
+          <div className={`player-bar ${playerState ? 'visible' : ''}`}>
+            {playerState && (
+              <>
+                <div className="player-inner">
+                  <div>
+                    <div style={{fontSize: '9px', color: '#C9A84C', letterSpacing: '2px', fontWeight: 'bold'}}>ЗАРАЗ ГРАЄ</div>
+                    <div className="player-song-title">{playerState.song.title} - {playerState.song.artist}</div>
+                  </div>
+                  <button className="player-close" onClick={closePlayer}>✕</button>
+                </div>
+                <div className="iframe-wrap">
+                  {playerState.youtubeId ? (
+                    <iframe 
+                      width="100%" 
+                      height="100%" 
+                      src={`https://www.youtube.com/embed/${playerState.youtubeId}?autoplay=1&rel=0&showinfo=0&mute=0`} 
+                      frameBorder="0" 
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
+                      allowFullScreen
+                    ></iframe>
+                  ) : (
+                    <div className="iframe-error">
+                      <p>{playerState.error}</p>
+                      <a className="yt-search-link" href={`https://www.youtube.com/results?search_query=${encodeURIComponent(playerState.song.artist + ' ' + playerState.song.title)}`} target="_blank">Знайти на YouTube</a>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<VictoriaBandPlayer />);
+  </script>
+</body>
+</html>
