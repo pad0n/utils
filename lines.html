@@ -2,7 +2,8 @@
 <html lang="uk">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- ОНОВЛЕНО: Жорстка заборона зумування в браузері -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Лінування екрану (A4)</title>
     <style>
         body, html {
@@ -12,6 +13,16 @@
             height: 100%;
             overflow: hidden;
             background-color: white;
+            
+            /* ОНОВЛЕНО: CSS-блокування дотиків та виділення */
+            touch-action: none; /* Забороняє скрол та зум жестами */
+            -webkit-touch-callout: none; /* Забороняє меню дій на iOS */
+            -webkit-user-select: none; /* Забороняє виділення тексту Safari */
+            -khtml-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            overscroll-behavior: none; /* Забороняє ефект "гумки" при скролі */
         }
 
         #paper {
@@ -20,6 +31,8 @@
             /* Базові налаштування, змінюються через JS */
             background-repeat: repeat;
             background-position: -1px -1px; 
+            /* Додатково фіксуємо сам фон */
+            touch-action: none; 
         }
 
         /* Панель керування */
@@ -35,6 +48,9 @@
             font-family: Arial, sans-serif;
             width: 320px;
             z-index: 1000;
+            
+            /* Дозволяємо взаємодію всередині меню */
+            touch-action: auto; 
         }
 
         .control-group {
@@ -161,7 +177,6 @@
             
             <hr style="border: 0; border-top: 1px dashed #ccc; margin: 10px 0;">
 
-            <!-- Нова функція повороту -->
             <label class="option-row" style="color: #007bff;">
                 <input type="checkbox" id="rotate"> 
                 Повернути на 90° <br><span style="font-size: 11px; color: #666; font-weight: normal; margin-left: 24px;">(для ноутбука боком)</span>
@@ -187,7 +202,7 @@
         const thicknessInput = document.getElementById('thickness');
         const colorInput = document.getElementById('color');
         const typeInputs = document.getElementsByName('type');
-        const rotateInput = document.getElementById('rotate'); // Чекбокс повороту
+        const rotateInput = document.getElementById('rotate'); 
         
         const controls = document.getElementById('controls');
         const spacingVal = document.getElementById('spacing-val');
@@ -207,27 +222,18 @@
             spacingVal.textContent = spacing;
             thickVal.textContent = thickness;
 
-            // 1. Горизонтальні лінії (звичайний режим)
-            // Градієнт йде зверху вниз
             const horizontalLine = `linear-gradient(${color} ${thickness}, transparent ${thickness})`;
-
-            // 2. Вертикальні лінії (потрібні, якщо екран перевернуто)
-            // Градієнт йде зліва направо
             const verticalLine = `linear-gradient(90deg, ${color} ${thickness}, transparent ${thickness})`;
 
             if (type === 'lines') {
                 if (isRotated) {
-                    // Якщо ноутбук боком, малюємо вертикальні лінії на екрані, 
-                    // які виглядатимуть як горизонтальні для вас
                     paper.style.backgroundImage = verticalLine;
                     paper.style.backgroundSize = `${spacing} 100%`;
                 } else {
-                    // Стандартний режим
                     paper.style.backgroundImage = horizontalLine;
                     paper.style.backgroundSize = `100% ${spacing}`;
                 }
             } else {
-                // Клітинка (поворот не має значення, бо це квадрати, але залишаємо логіку)
                 paper.style.backgroundImage = `${horizontalLine}, ${verticalLine}`;
                 paper.style.backgroundSize = `${spacing} ${spacing}`;
             }
@@ -241,17 +247,43 @@
             }
         }
 
-        // Додаємо слухачів подій
         spacingInput.addEventListener('input', updateGrid);
         thicknessInput.addEventListener('input', updateGrid);
         colorInput.addEventListener('input', updateGrid);
-        rotateInput.addEventListener('change', updateGrid); // Реакція на чекбокс
+        rotateInput.addEventListener('change', updateGrid); 
         for(const radio of typeInputs) {
             radio.addEventListener('change', updateGrid);
         }
 
-        // Запуск
         updateGrid();
+
+        // ==========================================
+        // БЛОК ЗАХИСТУ ВІД ДОТИКІВ (АНТИ-СЕНСОР)
+        // ==========================================
+
+        // 1. Блокуємо свайпи та рух по екрану (крім зони меню)
+        document.addEventListener('touchmove', function(e) {
+            // Перевіряємо, чи дотик був не по меню налаштувань і не по кнопці відкриття
+            if (!e.target.closest('#controls') && !e.target.closest('#show-menu-btn')) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+
+        // 2. Блокуємо зум двома пальцями (на iOS/Safari)
+        document.addEventListener('gesturestart', function(e) {
+            e.preventDefault();
+        });
+
+        // 3. Блокуємо зум через подвійне швидке натискання (Double tap to zoom)
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', function(e) {
+            let now = (new Date()).getTime();
+            if (now - lastTouchEnd <= 300) {
+                e.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, { passive: false });
+
     </script>
 </body>
 </html>
