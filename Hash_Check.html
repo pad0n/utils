@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Перевірка хешів SHA-256</title>
+<style>
+:root{font:15px/1.5 "Segoe UI",system-ui,sans-serif;color:#17263b;background:#f0f4f9;--ink:#17263b;--muted:#53657d;--line:#dbe4ee;--blue:#154db6;--white:#fff;--green:#126446}
+*{box-sizing:border-box}body{margin:0}button{font:inherit;cursor:pointer}button:disabled{cursor:default;opacity:.48}button:focus-visible{outline:3px solid #688ee8;outline-offset:3px}button,code{-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+.shell{max-width:1330px;margin:auto;padding:clamp(20px,5vw,62px) clamp(14px,4vw,48px) 44px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:21px}
+h1{font-size:clamp(28px,4vw,43px);line-height:1.12;letter-spacing:-.045em;margin:0 0 8px;font-weight:720}
+.subtitle{color:var(--muted);margin:0;max-width:630px}
+.algo{font:700 13px Consolas,monospace;color:#254269;border:1px solid #c9d9eb;background:#f9fbfd;padding:8px 12px;border-radius:8px;white-space:nowrap}
+.drop-area{display:flex;align-items:center;gap:17px;background:#e8f0ff;border:1.5px dashed #8faee9;border-radius:14px;padding:20px 22px;transition:background .15s,border-color .15s}
+.drop-area.dragging{background:#d7e7ff;border-color:#164fb8;outline:2px solid #729ae7;outline-offset:3px}
+.drop-icon{font-size:26px;line-height:1;display:grid;place-items:center;flex:0 0 45px;height:45px;color:#184ba4;background:#fff;border:1px solid #d1e0fb;border-radius:11px;font-weight:700}
+.drop-text{flex:1;min-width:0}.drop-title{font-weight:710;margin:0 0 2px;font-size:17px}.drop-context{color:#516582;margin:0;font-size:13px}
+.primary{border:1px solid #154db6;background:#154db6;color:#fff;border-radius:9px;padding:8px 14px;font-weight:650;white-space:nowrap}.primary:hover{background:#103d91}
+.panel{margin-top:20px;background:var(--white);border:1px solid var(--line);border-radius:14px;box-shadow:0 9px 30px #203c6510;overflow:hidden}
+.summary{display:flex;align-items:center;gap:8px;padding:14px 18px;background:#f8fafd;border-bottom:1px solid var(--line);min-height:51px;font-weight:650}
+.summary::before{content:"";width:8px;height:8px;border-radius:50%;background:#6881a4;flex:0 0 8px}
+.summary[data-tone=success]{background:#edf8f2;color:var(--green)}.summary[data-tone=success]::before{background:#23936c}.summary[data-tone=warning]{background:#fff5e4;color:#814a14}.summary[data-tone=warning]::before{background:#b87422}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 18px}
+.filters{display:flex;flex-wrap:wrap;gap:6px}
+.filter,.quiet,.copy,.remove{background:#fff;border:1px solid var(--line);border-radius:8px;color:#344863;padding:6px 10px;line-height:1.35;font-size:13px}
+.filter[aria-pressed=true]{background:#e8f0ff;border-color:#a3bbeb;color:#153f89;font-weight:700}
+.filter:hover,.quiet:hover,.copy:hover,.remove:hover{background:#f0f5fd}
+.quiet{white-space:nowrap}.scroll{overflow:auto;max-height:64vh;border-top:1px solid var(--line)}
+table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;min-width:700px}
+col:nth-child(1){width:24%}col:nth-child(2){width:92px}col:nth-child(3){width:46%}col:nth-child(4){width:125px}col:nth-child(5){width:45px}
+th{text-align:left;font-weight:650;color:#465a73;background:#f6f8fb;position:sticky;top:0;z-index:1;font-size:12px;white-space:nowrap;border-bottom:1px solid var(--line)}
+th,td{padding:10px 12px}th:first-child,td:first-child{padding-left:18px}td{border-bottom:1px solid #edf1f6;vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}tbody tr:hover td{background:#f9fbff}
+.name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:630}.size{font-size:13px;color:#52647b;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hash-cell{min-width:0}.hash-wrap{display:flex;align-items:flex-start;gap:8px}.hash{flex:1;min-width:0;font:12px/1.45 Consolas,"Liberation Mono",monospace;color:#233e63;overflow-wrap:anywhere;user-select:all}
+.copy{padding:4px 6px;font-size:11px;white-space:nowrap;flex-shrink:0}.remove{font-size:19px;line-height:1;padding:3px 6px;border-color:transparent;color:#52647b}
+.chip{display:inline-block;border-radius:7px;padding:4px 7px;font-size:12px;font-weight:650;white-space:nowrap;background:#edf2f7;color:#465b75}
+.chip[data-color="0"]{background:#e0f3ea;color:#115d42}.chip[data-color="1"]{background:#e6edff;color:#224890}.chip[data-color="2"]{background:#f1e8ff;color:#624292}.chip[data-color="3"]{background:#ffefd8;color:#7a4613}
+.chip[data-color=error]{background:#fee9eb;color:#902b38}
+.pending{font-size:13px;color:#536582}.meter{display:block;width:min(160px,100%);height:5px;margin-top:5px;accent-color:#1f5aca}
+.empty{margin:0;text-align:center;color:#566a84;padding:35px 16px;font-size:14px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);padding:9px 14px;border-radius:9px;background:#162c49;color:white;box-shadow:0 5px 15px #1a2e5550;max-width:calc(100% - 30px);z-index:3}
+.a11y{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:635px){header{align-items:flex-start}.algo{margin-top:3px;font-size:11px;padding:6px 8px}.drop-area{flex-wrap:wrap;padding:14px;gap:11px}.drop-icon{flex-basis:35px;height:35px;font-size:22px}.drop-text{flex-basis:calc(100% - 48px)}.drop-area .primary{margin-left:46px}.toolbar{padding-inline:12px}.summary{padding-inline:12px}}
+</style>
+</head>
+<body>
+<main class="shell">
+  <header>
+    <div>
+      <h1>Перевірка хешів</h1>
+      <p class="subtitle">Порівнюй файли за вмістом. Однакові хеші позначаються спільною групою.</p>
+    </div>
+    <span class="algo">SHA-256</span>
+  </header>
+  <section id="drop-area" class="drop-area" aria-label="Додавання файлів">
+    <span class="drop-icon" aria-hidden="true">↓</span>
+    <div class="drop-text">
+      <p class="drop-title">Перетягни сюди файли</p>
+      <p class="drop-context">Обчислення відбувається локально, у браузері.</p>
+    </div>
+    <button id="choose" class="primary" type="button">Вибрати файли</button>
+    <input id="files" type="file" multiple hidden>
+  </section>
+  <section class="panel" aria-label="Результати перевірки">
+    <div id="summary" class="summary" role="status">Додай файли, щоб порівняти їхні хеші</div>
+    <div id="toolbar" class="toolbar" hidden>
+      <div class="filters" role="group" aria-label="Фільтри таблиці">
+        <button class="filter" type="button" data-filter="all" aria-pressed="true">Усі</button>
+        <button class="filter" type="button" data-filter="match" aria-pressed="false">Збіги</button>
+        <button class="filter" type="button" data-filter="single" aria-pressed="false">Окремі</button>
+      </div>
+      <button id="clear" class="quiet" type="button">Очистити список</button>
+    </div>
+    <div class="scroll" id="table-frame" hidden>
+      <table aria-label="Хеші доданих файлів">
+        <colgroup><col><col><col><col><col></colgroup>
+        <thead><tr><th scope="col">Файл</th><th scope="col">Розмір</th><th scope="col">SHA-256</th><th scope="col">Група збігу</th><th scope="col"><span class="a11y">Дія</span></th></tr></thead>
+        <tbody id="results"></tbody>
+      </table>
+    </div>
+    <p id="empty" class="empty">Назва та розширення файла не впливають на хеш.</p>
+  </section>
+</main>
+<div id="toast" class="toast" role="status" hidden></div>
+<script>
+"use strict";
+
+// Incremental SHA-256, with only the current file chunk in memory.
+const SHA_K = new Uint32Array([
+  0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+  0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+  0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+  0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+  0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+  0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+  0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+  0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+]);
+const rotate = (value, bits) => value >>> bits | value << (32 - bits);
+
+class Sha256 {
+  constructor() {
+    this.state = new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,
+      0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
+    this.words = new Uint32Array(64);
+    this.remainder = new Uint8Array(64);
+    this.used = 0;
+    this.bytes = 0;
+  }
+
+  block(data, offset) {
+    const w = this.words;
+    for (let i = 0; i < 16; i++, offset += 4) {
+      w[i] = data[offset] << 24 | data[offset + 1] << 16 | data[offset + 2] << 8 | data[offset + 3];
+    }
+    for (let i = 16; i < 64; i++) {
+      const x = w[i - 15], y = w[i - 2];
+      const s0 = rotate(x, 7) ^ rotate(x, 18) ^ x >>> 3;
+      const s1 = rotate(y, 17) ^ rotate(y, 19) ^ y >>> 10;
+      w[i] = w[i - 16] + s0 + w[i - 7] + s1;
+    }
+    let [a, b, c, d, e, f, g, h] = this.state;
+    for (let i = 0; i < 64; i++) {
+      const s1 = rotate(e, 6) ^ rotate(e, 11) ^ rotate(e, 25);
+      const t1 = (h + s1 + ((e & f) ^ (~e & g)) + SHA_K[i] + w[i]) | 0;
+      const s0 = rotate(a, 2) ^ rotate(a, 13) ^ rotate(a, 22);
+      const t2 = (s0 + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0;
+      d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    this.state[0] += a; this.state[1] += b; this.state[2] += c; this.state[3] += d;
+    this.state[4] += e; this.state[5] += f; this.state[6] += g; this.state[7] += h;
+  }
+
+  update(data) {
+    this.bytes += data.length;
+    let offset = 0;
+    if (this.used) {
+      offset = Math.min(64 - this.used, data.length);
+      this.remainder.set(data.subarray(0, offset), this.used);
+      this.used += offset;
+      if (this.used < 64) return;
+      this.block(this.remainder, 0);
+      this.used = 0;
+    }
+    for (; offset + 64 <= data.length; offset += 64) this.block(data, offset);
+    this.remainder.set(data.subarray(offset));
+    this.used = data.length - offset;
+  }
+
+  hex() {
+    const padding = new Uint8Array(this.used < 56 ? 64 : 128);
+    padding.set(this.remainder.subarray(0, this.used));
+    padding[this.used] = 128;
+    const bits = BigInt(this.bytes) * 8n;
+    const view = new DataView(padding.buffer);
+    view.setUint32(padding.length - 8, Number(bits >> 32n));
+    view.setUint32(padding.length - 4, Number(bits & 0xffffffffn));
+    for (let i = 0; i < padding.length; i += 64) this.block(padding, i);
+    return Array.from(this.state, word => word.toString(16).padStart(8, "0")).join("");
+  }
+}
+
+const byId = id => document.getElementById(id);
+const tbody = byId("results");
+const filters = Array.from(document.querySelectorAll("[data-filter]"));
+const entries = new Map();
+const groups = new Map();
+const numberFormat = new Intl.NumberFormat("uk-UA");
+let nextId = 1, nextGroup = 1;
+let completed = 0, failed = 0, singles = 0;
+let queue = [], queueIndex = 0, processing = false, filter = "all";
+let scheduled = false, toastTimer;
+
+function element(tag, className, text = "") {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  node.textContent = text;
+  return node;
+}
+
+function sizeText(bytes) {
+  const units = ["Б", "КіБ", "МіБ", "ГіБ", "ТіБ"];
+  let magnitude = bytes, unit = 0;
+  while (magnitude >= 1024 && unit < units.length - 1) {
+    magnitude /= 1024;
+    unit++;
+  }
+  return numberFormat.format(Math.round(magnitude * 10) / 10) + " " + units[unit];
+}
+
+function flash(message) {
+  const toast = byId("toast");
+  toast.textContent = message;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toast.hidden = true; }, 2600);
+}
+
+async function copyHash(entry, hashText) {
+  try {
+    await navigator.clipboard.writeText(entry.hash);
+    flash("Хеш скопійовано");
+    return;
+  } catch {
+    const field = document.createElement("textarea");
+    field.value = entry.hash;
+    field.style.cssText = "position:fixed;left:-2000px;top:0";
+    document.body.append(field);
+    field.select();
+    let copied = false;
+    try { copied = document.execCommand("copy"); } catch {}
+    field.remove();
+    if (copied) {
+      flash("Хеш скопійовано");
+      return;
+    }
+    const selection = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(hashText);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    flash("Хеш виділено. Натисни Ctrl+C");
+  }
+}
+
+function queueSummary() {
+  if (scheduled) return;
+  scheduled = true;
+  requestAnimationFrame(() => {
+    scheduled = false;
+    const total = entries.size;
+    const matching = completed - singles;
+    const pending = total - completed - failed;
+    const summary = byId("summary");
+    summary.dataset.tone = "";
+    if (!total) {
+      summary.textContent = "Додай файли, щоб порівняти їхні хеші";
+    } else if (pending || failed) {
+      const status = [`Файлів ${total}`, `Готово ${completed}`];
+      if (pending) status.push(`У черзі або в роботі ${pending}`);
+      if (failed) status.push(`Помилок ${failed}`);
+      summary.textContent = status.join(" · ");
+      summary.dataset.tone = failed ? "warning" : "";
+    } else if (total >= 2 && groups.size === 1) {
+      summary.textContent = `Усі файли збігаються · Копій ${total}`;
+      summary.dataset.tone = "success";
+    } else if (total === 1) {
+      summary.textContent = "Хеш обчислено. Додай ще файл для порівняння";
+    } else {
+      summary.textContent = `Файлів ${total} · Різних хешів ${groups.size} · Файлів зі збігом ${matching}`;
+      summary.dataset.tone = matching ? "" : "warning";
+    }
+    byId("toolbar").hidden = !total;
+    byId("table-frame").hidden = !total;
+    const empty = byId("empty");
+    const showEmptyFilter = filter === "match" ? matching === 0 : filter === "single" && singles === 0;
+    empty.hidden = !!total && !showEmptyFilter;
+    empty.textContent = total ? "За цим фільтром поки немає файлів." : "Назва та розширення файла не впливають на хеш.";
+  });
+}
+
+function applyRowFilter(entry) {
+  const matched = entry.group && entry.group.members.size > 1;
+  entry.row.hidden = (filter === "match" && !matched) ||
+    (filter === "single" && (!entry.group || matched));
+}
+
+function updateChip(entry) {
+  const group = entry.group;
+  if (group && group.members.size > 1) {
+    entry.chip.textContent = `Збіг ${group.label}`;
+    entry.chip.dataset.color = (group.label - 1) % 4;
+  } else if (group) {
+    entry.chip.textContent = "Окремий";
+    delete entry.chip.dataset.color;
+  }
+  applyRowFilter(entry);
+}
+
+function setFilter(value) {
+  filter = value;
+  for (const button of filters) button.setAttribute("aria-pressed", String(button.dataset.filter === value));
+  for (const entry of entries.values()) applyRowFilter(entry);
+  queueSummary();
+}
+
+function removeEntry(entry) {
+  if (!entries.delete(entry.id)) return;
+  entry.file = null;
+  entry.active = false;
+  entry.row.remove();
+  if (entry.group) {
+    completed--;
+    const group = entry.group;
+    group.members.delete(entry);
+    if (group.members.size === 0) {
+      groups.delete(entry.hash);
+      singles--;
+    } else if (group.members.size === 1) {
+      singles++;
+      updateChip(group.members.values().next().value);
+    }
+  } else if (entry.failed) {
+    failed--;
+  }
+  queueSummary();
+}
+
+function clearAll() {
+  for (const entry of entries.values()) {
+    entry.active = false;
+    entry.file = null;
+  }
+  entries.clear();
+  groups.clear();
+  queue = [];
+  queueIndex = 0;
+  nextId = 1;
+  nextGroup = 1;
+  completed = failed = singles = 0;
+  tbody.replaceChildren();
+  setFilter("all");
+}
+
+function createEntry(file) {
+  const id = nextId++;
+  const row = element("tr");
+  const entry = {id, file, row, active: true, group: null, failed: false};
+  const name = element("span", "name", file.name);
+  name.title = `Файл ${id} · ${file.name}`;
+  const size = element("td", "size", sizeText(file.size));
+  size.title = `${numberFormat.format(file.size)} байтів`;
+  const nameCell = element("td");
+  nameCell.append(name);
+  entry.hashCell = element("td", "hash-cell");
+  entry.hashCell.append(element("span", "pending", "Очікує"));
+  const matchCell = element("td");
+  entry.chip = element("span", "chip", "У черзі");
+  matchCell.append(entry.chip);
+  const actionCell = element("td");
+  const remove = element("button", "remove", "×");
+  remove.type = "button";
+  remove.title = "Прибрати зі списку";
+  remove.setAttribute("aria-label", `Прибрати файл ${id} (${file.name}) зі списку`);
+  remove.addEventListener("click", () => removeEntry(entry));
+  actionCell.append(remove);
+  row.append(nameCell, size, entry.hashCell, matchCell, actionCell);
+  return entry;
+}
+
+function showHash(entry, hash) {
+  entry.hash = hash;
+  completed++;
+  let group = groups.get(hash);
+  if (!group) {
+    group = {label: 0, members: new Set()};
+    groups.set(hash, group);
+    singles++;
+  }
+  group.members.add(entry);
+  entry.group = group;
+  if (group.members.size === 2) {
+    singles--;
+    if (!group.label) group.label = nextGroup++;
+    for (const member of group.members) updateChip(member);
+  }
+  updateChip(entry);
+
+  const wrapping = element("div", "hash-wrap");
+  const hashText = element("code", "hash", hash);
+  const copy = element("button", "copy", "Копіювати");
+  copy.type = "button";
+  copy.setAttribute("aria-label", `Копіювати хеш файла ${entry.id}`);
+  copy.addEventListener("click", () => copyHash(entry, hashText));
+  wrapping.append(hashText, copy);
+  entry.hashCell.replaceChildren(wrapping);
+}
+
+async function calculate(entry) {
+  const file = entry.file;
+  const digest = new Sha256();
+  const chunkSize = 1024 * 1024;
+  const label = element("span", "pending", "Обчислення…");
+  const bar = element("progress", "meter");
+  bar.max = Math.max(1, file.size);
+  bar.value = 0;
+  bar.setAttribute("aria-label", `Прогрес обчислення для ${file.name}`);
+  entry.chip.textContent = "В роботі";
+  entry.hashCell.replaceChildren(label, bar);
+  let lastPercent = -1;
+  for (let offset = 0; offset < file.size; offset += chunkSize) {
+    if (!entry.active) return null;
+    const end = Math.min(offset + chunkSize, file.size);
+    const data = await file.slice(offset, end).arrayBuffer();
+    if (!entry.active) return null;
+    digest.update(new Uint8Array(data));
+    const percent = Math.floor(end * 100 / file.size);
+    if (percent !== lastPercent) {
+      lastPercent = percent;
+      label.textContent = `Обчислення… ${percent}%`;
+      bar.value = end;
+    }
+  }
+  return digest.hex();
+}
+
+async function runQueue() {
+  if (processing) return;
+  processing = true;
+  let processed = 0;
+  while (queueIndex < queue.length) {
+    const entry = queue[queueIndex++];
+    if (!entry.active) continue;
+    try {
+      const hash = await calculate(entry);
+      if (entry.active && hash !== null) showHash(entry, hash);
+    } catch {
+      if (entry.active) {
+        failed++;
+        entry.failed = true;
+        entry.hashCell.replaceChildren(element("span", "pending", "Не вдалося прочитати файл"));
+        entry.chip.textContent = "Помилка";
+        entry.chip.dataset.color = "error";
+      }
+    } finally {
+      entry.file = null;
+      queueSummary();
+    }
+    if (++processed % 24 === 0) await new Promise(resolve => setTimeout(resolve, 0));
+  }
+  queue = [];
+  queueIndex = 0;
+  processing = false;
+}
+
+function addFiles(files) {
+  if (!files.length) return;
+  const rows = document.createDocumentFragment();
+  for (const file of files) {
+    const entry = createEntry(file);
+    entries.set(entry.id, entry);
+    queue.push(entry);
+    rows.append(entry.row);
+  }
+  tbody.append(rows);
+  setFilter("all");
+  void runQueue();
+}
+
+byId("choose").addEventListener("click", () => byId("files").click());
+byId("files").addEventListener("change", event => {
+  addFiles(event.target.files);
+  event.target.value = "";
+});
+byId("clear").addEventListener("click", clearAll);
+for (const button of filters) button.addEventListener("click", () => setFilter(button.dataset.filter));
+const dropArea = byId("drop-area");
+window.addEventListener("dragover", event => {
+  if (!Array.from(event.dataTransfer?.types ?? []).includes("Files")) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = "copy";
+  dropArea.classList.add("dragging");
+});
+window.addEventListener("dragleave", event => {
+  if (event.relatedTarget === null) dropArea.classList.remove("dragging");
+});
+window.addEventListener("drop", event => {
+  dropArea.classList.remove("dragging");
+  if (!event.dataTransfer?.files.length) return;
+  event.preventDefault();
+  const items = Array.from(event.dataTransfer.items ?? []).filter(item => item.kind === "file");
+  const files = items.length ? [] : Array.from(event.dataTransfer.files);
+  let skippedFolder = false;
+  for (const item of items) {
+    if (item.webkitGetAsEntry?.()?.isDirectory) {
+      skippedFolder = true;
+    } else {
+      const file = item.getAsFile();
+      if (file) files.push(file);
+    }
+  }
+  addFiles(files);
+  if (skippedFolder) flash("Додай файли з папки окремо");
+});
+</script>
+</body>
+</html>
